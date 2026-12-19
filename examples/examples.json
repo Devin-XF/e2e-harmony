@@ -81,6 +81,10 @@
       {
         "id": "python",
         "label": "Python"
+      },
+      {
+        "id": "arkui",
+        "label": "ArkUI"
       }
     ],
     "useCase": [
@@ -225,6 +229,10 @@
       {
         "id": "desktop",
         "label": "Desktop"
+      },
+      {
+        "id": "harmonyos",
+        "label": "HarmonyOS"
       }
     ]
   },
@@ -410,6 +418,30 @@
         ],
         "platform": [
           "android"
+        ]
+      }
+    },
+    {
+      "slug": "with-harmony",
+      "title": "e2e with HarmonyOS",
+      "shortTitle": "HarmonyOS",
+      "description": "A HarmonyOS app in ArkUI, tested on a HarmonyOS device or emulator through hdc.",
+      "source": "official",
+      "repository": "https://github.com/e2e-inc/e2e/tree/main/examples/with-harmony",
+      "author": {
+        "name": "e2e",
+        "github": "e2e-inc"
+      },
+      "license": "Apache-2.0",
+      "tags": {
+        "framework": [
+          "arkui"
+        ],
+        "useCase": [
+          "starter"
+        ],
+        "platform": [
+          "harmonyos"
         ]
       }
     },

@@ -349,6 +349,7 @@ export const { describe, beforeEach, afterEach, beforeAll, afterAll } = test;
         expect.objectContaining({ value: 'mobile', label: 'Mobile', hint: 'iOS, Android' }),
         expect.objectContaining({ value: 'electron', label: 'Electron', hint: 'macOS, Windows, Linux' }),
         expect.objectContaining({ value: 'desktop', label: 'Desktop', hint: 'macOS' }),
+        expect.objectContaining({ value: 'harmony', label: 'HarmonyOS', hint: 'HarmonyOS phone, tablet, 2-in-1' }),
       ],
     }));
     expect(read('e2e.config.ts')).toContain(`engine: mobile({ platform: '${platform}' }), app: { bundleId: '${app}' }`);

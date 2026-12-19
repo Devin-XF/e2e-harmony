@@ -1,0 +1,16 @@
+{
+  "name": "e2e-example-with-harmony",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:app": "cd NotesApp && hvigorw assembleHap --mode module -p product=default --no-daemon",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "e2e run"
+  },
+  "devDependencies": {
+    "@e2e-dev/harmony": "^0.1.0",
+    "@types/node": "^26.6.4",
+    "e2e": "^0.27.0",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,289 @@
+---
+title: HarmonyOS
+description: "Test an app on a HarmonyOS device or emulator with @e2e-dev/harmony, which reads and drives it through hdc and the ArkUI inspector tree with the same APIs as web tests."
+keywords: [HarmonyOS, OpenHarmony, ArkUI, hdc, device, emulator]
+---
+
+`@e2e-dev/harmony` runs tests on HarmonyOS apps. It reads the screen with
+`uitest dumpLayout`, the inspector tree of the window on the display, and
+drives it with `uitest uiInput` and `uinput`, the same touch and key
+events a person gives a device. Tests use the same `agent`, `screen`, and
+`expect` APIs as browser tests.
+
+<Warning>
+  **HarmonyOS support is experimental.** The `harmony()` options and
+  behavior can change in any release, including a
+  patch, until it's stable. Pin `@e2e-dev/harmony` to an exact version in
+  `package.json`, with no `^`, and read the
+  [release notes](https://github.com/e2e-inc/e2e/releases) before you upgrade.
+</Warning>
+
+The engine needs `hdc`, the HarmonyOS Device Connector, which ships with
+[DevEco Studio](https://developer.huawei.com/consumer/cn/deveco-studio/)
+and is on `PATH` once DevEco Studio installed it. Its platform label is
+`harmonyos`, so a test's `platforms` picks it out.
+
+## Set up
+
+Install the runner and the engine:
+
+<CodeGroup>
+```bash npm
+npm install --save-dev e2e @e2e-dev/harmony
+```
+
+```bash pnpm
+pnpm add --save-dev e2e @e2e-dev/harmony
+```
+
+```bash bun
+bun add --dev e2e @e2e-dev/harmony
+```
+</CodeGroup>
+
+Connect a device with USB debugging on, or start an emulator, and check
+that `hdc` sees it:
+
+```bash
+hdc list targets
+```
+
+On a real device, enable USB debugging in Settings > System & updates >
+Developer options, and allow the debugging prompt. `e2e doctor` reports
+the same for a target.
+
+If `hdc` is not on `PATH`, name it with the `HDC_PATH` environment
+variable or `harmony({ hdc: 'C:\\path\\to\\hdc.exe' })`.
+
+## Declare the app
+
+A HarmonyOS target drives an installed app by its bundle name:
+
+```ts title="e2e.config.ts"
+import type { E2EConfig } from 'e2e';
+import { harmony } from '@e2e-dev/harmony';
+
+export default {
+  targets: [
+    {
+      name: 'harmonyos',
+      engine: harmony(),
+      app: { bundleId: 'com.example.app' },
+    },
+  ],
+  // One device drives one worker: a second would act on the same screen.
+  workers: 1,
+} satisfies E2EConfig;
+```
+
+Install the app first from DevEco Studio, or let the target install a
+package signed for the device:
+
+```ts
+app: {
+  bundleId: 'com.example.app',
+  // Relative to the project root; installed before the first launch.
+  appPath: 'entry/build/default/outputs/default/entry-default-signed.hap',
+},
+```
+
+A real device runs only a package its debug profile lists the device for.
+In DevEco Studio, connect the device and tick *Automatically generate
+signature* under File > Project Structure > Signing Configs, then build.
+
+| Field | What it does |
+| --- | --- |
+| `bundleId` | The installed app's bundle name, such as `com.example.app`. |
+| `appPath` | A built `.hap` or `.app` package, relative to the project root, installed before the first launch. |
+| `deviceId` | The device to drive, as `hdc list targets` names it, when several are connected. |
+| `abilityName`, `moduleName` | The ability to start; the entry ability when omitted. |
+| `linkBase` | The link `screen.navigate()` resolves a path against, such as `myapp://open`. |
+| `launchArguments` | An object of the want parameters the ability starts with: strings, numbers, and booleans. |
+
+A target needs `bundleId` or `appPath`. `app.url` and `app.permissions`
+are refused: a HarmonyOS app has no URL, and the system asks the user for
+a permission while the app runs, so grant it in the test by tapping the
+dialog.
+
+## Write a test
+
+Every control a test addresses should carry an id, set with `.id()` in
+ArkUI:
+
+```ts title="entry/src/main/ets/pages/Index.ets"
+TextInput({ placeholder: 'Search notes' }).id('searchInput')
+Button('Add note').id('addNoteButton')
+```
+
+```ts title="tests/notes.e2e.ts"
+import { expect } from 'e2e';
+import { test } from '@e2e-dev/harmony';
+
+test('adds a note', async ({ app, screen }) => {
+  await app.open({ restart: true });
+  await screen.getByTestId('newNoteInput').fill('Write the e2e report');
+  await screen.getByRole('button', { name: 'Add note' }).tap();
+  await expect(screen.getByText('Write the e2e report')).toBeVisible();
+});
+```
+
+`app.open()` launches the app, or brings a running one forward, and waits
+until its window is on screen. With `{ restart: true }` it stops the app
+first, so the test starts from a cold launch. `app.close()` stops it and
+keeps its data; `context.storage.clear()` erases the data and leaves it
+closed.
+
+### What the engine reads
+
+| Query | What it matches |
+| --- | --- |
+| `getByTestId(id)` | The value of a component's `.id()`. A node inside the component does not match it a second time. |
+| `getByRole(role, { name })` | The role the component plays: `Button` is a `button`, `TextInput` and `TextArea` a `textbox`, `Toggle` a `switch`, `Checkbox` a `checkbox`, `List` items a `listitem`, a `Text` in a `TabBar` a `tab`. A container with a click of its own, such as a tappable `Column`, is a `button` too. The name is the component's own text, its description, or the text of the labels inside it. |
+| `getByText(text)` | A `Text`'s text. |
+| `getByPlaceholder(text)` | A field's `placeholder`, read from the inspector's `hint`. |
+| `getByLabel(text)` | A component's name, as `getByRole` reads it. |
+| `getByDisplayValue(value)` | What a field holds. |
+
+Positions, sizes, and `screen.tapAt()` are in vp, the logical pixel of
+ArkUI, whatever the display's density.
+
+### What the device can do
+
+| API | On a HarmonyOS device |
+| --- | --- |
+| `tap`, `doubleTap`, `longPress`, `multiTap` | Touch events at the center of what shows of the node. |
+| `fill`, `clear`, `press`, `pressSequentially` | The field is focused, its text selected with Ctrl+A, and the new text typed. `press` takes the keys of the grammar the device has, such as `Enter`, `Backspace`, `Control+a`. |
+| `check`, `uncheck` | A `Toggle`, `Checkbox`, or `Radio` is tapped when its state differs. |
+| `swipe`, `scrollTo`, `scrollUntilVisible`, `scrollIntoView` | Drags inside the node, or the scroll container it scrolls with. |
+| `dragTo` | A press-and-drag from one node to another. |
+| `selectOption` | A `Select`: opens it and taps the option by its label. |
+| Content inside a `Web` component | The page's controls are in the tree under the `Web` node, which a test scopes to by its id, with the roles of their HTML tags: `screen.getByTestId('shopWeb').getByRole('button', { name: 'Sign in' })`. |
+| `screen.back()` | The device's Back key. It hides the keyboard when one shows; an app that leaves the page on Back goes back one page, one that does not leaves the foreground, as it does for a person. What Back does is the app's and may differ between the cover and the unfolded screen: the device's Settings returns from its About page on the cover screen and closes on the unfolded one. |
+| `screen.navigate(path)` | A link into the app, resolved against `app.linkBase`, started as a want with `-U`. |
+| `screen.screenshot()`, `toHaveScreenshot` | A PNG of the display, every password field painted black. |
+| `video`, `screen.startRecording()` | A recording of the display, made by the screen recorder HarmonyOS ships: full frame rate, H.264 with sound, no software needed on the machine. |
+| `app.logs`, `app.errors` | What the app wrote to `hilog`, and the errors nothing caught. |
+| `screen.keyboard.isShown()` | Whether the soft keyboard shows. |
+| `app.install(path)`, `app.shell(command)` | Install a package, or run one `hdc shell` command on the device. |
+
+`hover`, `secondaryTap`, `setInputFiles`, a full-page screenshot, and
+`resize` are `UNSUPPORTED_CAPABILITY`: a device has no pointer to hover,
+no file chooser the engine reaches, and no page beyond what it shows.
+
+### Keep the device awake
+
+A device that sat idle locks itself, and a locked screen can be read by
+nothing. The engine wakes the device on `app.open()`, keeps its screen on
+for the session, and restores the user's screen-off timeout when the
+session ends (`harmony({ keepAwake: false })` leaves both alone). When it
+finds the lock screen, it swipes it away as a person without a lock
+credential does (`harmony({ unlock: false })` refuses to). A device with a
+PIN, a password, or biometric lock fails with `APP_UNREACHABLE`: only its
+owner can unlock it.
+
+### Foldables
+
+A foldable reads the screen it shows: when the device folds or unfolds
+between two reads, the engine reads the display's size and density again,
+so positions stay right. On the unfolded screen many apps show two panes
+side by side and fewer rows, so a locator should name the pane: a bare
+`getByRole('list')` may match two lists, where
+`getByRole('list').filter({ has: screen.getByTestId('wifi_entry') })`
+names one. Fold or unfold the device before a run, not during one: a change
+of screen in the middle of an action can leave its tap in the wrong place.
+
+### Several devices
+
+With several devices connected, each worker drives one of them: set
+`workers` to the number of devices. A target's `app.deviceId` or
+`harmony({ device })` names the one it runs on. Two targets on one device
+run one after the other, as one device drives one target at a time:
+
+```bash
+npx e2e run --target app-on-device
+npx e2e run --target settings-on-device
+```
+
+## How it reads the screen
+
+Every observation runs `uitest dumpLayout`, which takes one to two seconds
+on a device, so a test on a device is slower than one in a browser. The
+engine reads less often than it is asked to: steps that follow each other
+without an input in between, as a locator and the action on what it found,
+or two assertions in a row, share one read for up to 600 ms, since only the
+app itself could have changed the screen; an observation, with its
+screenshot, always reads anew. Opening the app asks the device whether its
+screen is on, whether it is locked, and whether the app runs in one round.
+A test still reads once per input, so keep locators specific and prefer one
+assertion that waits over several that each follow an input.
+
+The tree lists the windows of the app under test, not the status bar or
+the system's other windows. A field whose id, key, hint, or description
+names a password, a PIN, or a secret is read as secure: its value is never
+reported and the screenshot masks it, as ArkUI's inspector reports no flag
+of its own.
+
+In `e2e mcp`, a `run_code` call runs on a short budget by default, which
+one read of a device can outlast: pass `timeout` in milliseconds for code
+that takes several actions.
+
+### System dialogs
+
+A permission request, a USB prompt, or another dialog the system puts over
+the screen is in the tree as a `dialog` named by its title, so a test
+dismisses it like any other control:
+
+```ts
+await screen.getByTestId('cameraButton').tap();
+const request = screen.getByRole('dialog');
+await request.getByRole('button', { name: '允许', exact: true }).tap();
+```
+
+The device has no command that grants a permission without the request, as
+a simulator has, so the first request of a permission always shows the
+dialog. The app remembers what was granted; `context.storage.clear()`
+erases that with the rest of its data.
+
+### Video recording
+
+A recording is made by the screen recorder HarmonyOS ships, started and
+stopped through its own extension ability, so it needs nothing on the
+machine: the whole display at the device's frame rate, as an MP4 with
+sound. The recorder's red capsule is in the picture, and the recording
+starts when the app opens, as the device must be unlocked to record. The
+video is unmasked, and the library's copy is deleted from the device's
+gallery once it is fetched; `harmony({ keepRecordings: true })` keeps it.
+
+`harmony({ video: 'frames' })` records without the system recorder: a
+series of display captures, one to three a second, that `ffmpeg` on the
+machine encodes into an MP4, a slideshow of the attempt. It needs `ffmpeg`:
+`E2E_FFMPEG_PATH`, `ffmpeg` on `PATH` with libx264 or libvpx-vp9, or
+`harmony({ ffmpeg })`. `harmony({ video: false })` records none, and a
+`video` mode set on such a target fails the attempt.
+
+## Run in CI
+
+A HarmonyOS target needs a device or an emulator attached to the runner
+and `hdc` installed, so `e2e init` writes no job for it. Run it on a
+self-hosted runner that has both:
+
+```yaml
+- run: npm run test:e2e -- --target harmonyos
+```
+
+## Example
+
+[examples/with-harmony](https://github.com/e2e-inc/e2e/tree/main/examples/with-harmony)
+is a Notes app in ArkUI with a passing suite: a list, a search field, a
+switch, checkboxes, and a detail page the device's Back key leaves.
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="e2e/engine reference" icon="book" href="/reference/engine">
+    Every member and hook the HarmonyOS engine implements.
+  </Card>
+  <Card title="Agent steps" icon="robot" href="/agent-steps">
+    Let the agent fill a form or check the screen.
+  </Card>
+</CardGroup>

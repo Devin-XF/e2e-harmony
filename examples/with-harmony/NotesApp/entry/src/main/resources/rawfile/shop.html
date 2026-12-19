@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Web shop</title>
+    <style>
+      body { font-family: sans-serif; font-size: 22px; padding: 16px; margin: 0; }
+      h1 { font-size: 30px; }
+      button { font-size: 20px; padding: 12px 20px; }
+      #status { color: #0a7; font-weight: bold; }
+    </style>
+  </head>
+  <body>
+    <h1>Web shop</h1>
+    <p>This page is web content inside the app.</p>
+    <button id="sign-in" onclick="signIn()">Sign in</button>
+    <p id="status">Not signed in</p>
+    <script>
+      function signIn() {
+        document.getElementById('status').textContent = 'Signed in';
+      }
+    </script>
+  </body>
+</html>

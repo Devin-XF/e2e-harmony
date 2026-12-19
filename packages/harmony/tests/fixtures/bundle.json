@@ -1,0 +1,16 @@
+{
+  "appId": "com.example.uitest_project_X",
+  "versionName": "1.0.0",
+  "versionCode": 1000000,
+  "entryModuleName": "entry",
+  "hapModuleInfos": [
+    {
+      "moduleName": "entry",
+      "abilityInfos": [{ "name": "EntryAbility", "skills": [{ "entities": ["entity.system.home"], "actions": ["action.system.home"] }] }]
+    },
+    {
+      "moduleName": "share",
+      "abilityInfos": [{ "name": "ShareAbility", "skills": [{ "entities": ["entity.system.share"] }] }]
+    }
+  ]
+}

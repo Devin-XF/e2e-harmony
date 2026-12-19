@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "The Notes app the e2e HarmonyOS example tests"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Notes"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Notes"
+    },
+    {
+      "name": "camera_reason",
+      "value": "The camera permission is requested to show the system permission dialog in the tests."
+    },
+    {
+      "name": "internet_reason",
+      "value": "The web shop page is loaded from the app package; the permission lets WebView work."
+    }
+  ]
+}

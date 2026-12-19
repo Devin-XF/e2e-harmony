@@ -27,7 +27,7 @@ export interface EnginePreset {
   /** The step that swaps the target's placeholder app for the user's, before an agent command can run on it. */
   readonly pointAtApp?: string;
   /** The platform the target drives, which is also its name in the config, for the CI job that runs it. */
-  readonly platform: 'web' | 'ios' | 'android' | 'electron' | 'macos';
+  readonly platform: 'web' | 'ios' | 'android' | 'electron' | 'macos' | 'harmonyos';
 }
 
 /** Builds prompt choices and scaffolds with defaults for the machine running init. */
@@ -153,6 +153,32 @@ export function getEnginePresets() {
       needsAppUrl: false,
       pointAtApp: 'point the macos target in e2e.config.ts at your app',
       platform: 'macos',
+    },
+    {
+      id: 'harmony',
+      label: 'HarmonyOS',
+      hint: 'HarmonyOS phone, tablet, 2-in-1',
+      dependencies: siblingDependency('@e2e-dev/harmony'),
+      imports: ["import { harmony } from '@e2e-dev/harmony';"],
+      targetComment: "Replace com.example.app with your app's bundle name; hdc drives the one device connected, or app.deviceId names it.",
+      target: "{ name: 'harmonyos', engine: harmony(), app: { bundleId: 'com.example.app' } }",
+      settings: ['  workers: 1,'],
+      file: 'harmony',
+      example: (options: string) => `test('app opens', ${options}async ({ app, screen }) => {
+  await app.open();
+  await expect(screen.getByRole('button', { name: 'OK' })).toBeVisible();
+});
+`,
+      aiExample: (options: string) => `
+// test('the agent opens settings', ${options}async ({ agent, app, screen }) => {
+//   await app.open();
+//   await agent.act('open the settings page');
+//   await expect(screen.getByText('Settings')).toBeVisible();
+// });
+`,
+      needsAppUrl: false,
+      pointAtApp: 'point the harmonyos target in e2e.config.ts at your app',
+      platform: 'harmonyos',
     },
   ] as const satisfies readonly EnginePreset[];
 }

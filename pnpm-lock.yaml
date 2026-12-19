@@ -263,6 +263,27 @@ importers:
         specifier: 7.0.2
         version: 7.0.2
 
+  apps/harmony-testbed:
+    devDependencies:
+      '@ai-sdk/openai-compatible':
+        specifier: 3.0.105
+        version: 3.0.105
+      '@e2e-dev/harmony':
+        specifier: workspace:*
+        version: link:../../packages/harmony
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+      ai:
+        specifier: 7.1.5
+        version: 7.1.5
+      e2e:
+        specifier: workspace:*
+        version: link:../../packages/e2e
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+
   apps/mobile-benchmark:
     dependencies:
       '@react-navigation/bottom-tabs':
@@ -906,6 +927,28 @@ importers:
 
   packages/github:
     devDependencies:
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+      e2e:
+        specifier: workspace:*
+        version: link:../e2e
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.4)(yaml@2.9.1))
+
+  packages/harmony:
+    dependencies:
+      '@swc/anyfiles-image':
+        specifier: 0.4.0
+        version: 0.4.0
+    devDependencies:
+      '@e2e-dev/core':
+        specifier: workspace:*
+        version: link:../core
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12

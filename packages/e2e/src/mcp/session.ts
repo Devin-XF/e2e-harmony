@@ -744,7 +744,7 @@ export class SessionHost {
       description: [
         'Open a live session on one target of an e2e project, or on an app with no project. The reply has the session ID and its tools.',
         "The target's config decides the engine, the app URL or pinned app, and any app command.",
-        'In a project without an e2e config file, pass engine and app: {engine: "@e2e-dev/web", app: {url: "http://localhost:3000"}}, or, for a desktop app on this computer, {engine: "@e2e-dev/desktop", app: {bundleId: "<app>"}}.',
+        'In a project without an e2e config file, pass engine and app: {engine: "@e2e-dev/web", app: {url: "http://localhost:3000"}}, for a desktop app on this computer {engine: "@e2e-dev/desktop", app: {bundleId: "<app>"}}, or for an app on a HarmonyOS device connected over hdc {engine: "@e2e-dev/harmony", app: {bundleId: "<bundle name>"}}.',
         'Pass test to run one test first; the session opens on the screen where it passed or failed, and a failure and its line lead the reply.',
         'To use a held test, pass only attach: {attach: "k3f9"}.',
       ].join(' '),
@@ -792,7 +792,7 @@ export class SessionHost {
           })
           .optional()
           .describe(
-            "With engine: the app under test, with any key of a config target's app, such as launchArguments, permissions, or command. @e2e-dev/web needs url; @e2e-dev/mobile and @e2e-dev/desktop need bundleId or appPath",
+            "With engine: the app under test, with any key of a config target's app, such as launchArguments, permissions, or command. @e2e-dev/web needs url; @e2e-dev/mobile and @e2e-dev/desktop need bundleId or appPath; @e2e-dev/harmony needs bundleId or appPath and takes deviceId for one of several connected devices",
           ),
       }).strict(),
       readOnly: false,
